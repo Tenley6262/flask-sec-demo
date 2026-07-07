@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% if user %}
+    <div class="welcome-section">
+        <h1 class="welcome-title">欢迎回来，{{ user['username'] }}！</h1>
+        <p class="welcome-subtitle">以下是您的账户信息</p>
+    </div>
+
+    <div class="card">
+        <h2 class="card-title">用户信息</h2>
+        <ul class="info-list">
+            <li class="info-item">
+                <span class="info-label">用户名</span>
+                <span class="info-value">{{ user['username'] }}</span>
+            </li>
+            {# === 漏洞修复 #5：密码不再在前端页面回显 === #}
+            <li class="info-item">
+                <span class="info-label">邮箱</span>
+                <span class="info-value">{{ user['email'] }}</span>
+            </li>
+            <li class="info-item">
+                <span class="info-label">手机</span>
+                <span class="info-value">{{ user['phone'] }}</span>
+            </li>
+            <li class="info-item">
+                <span class="info-label">角色</span>
+                <span class="info-value">{{ user['role'] }}</span>
+            </li>
+            <li class="info-item">
+                <span class="info-label">余额</span>
+                <span class="info-value">{{ user['balance'] }}</span>
+            </li>
+        </ul>
+        <div class="btn-group">
+            <a href="{{ url_for('logout') }}" class="btn btn-danger">退出登录</a>
+        </div>
+    </div>
+{% else %}
+    <div class="card guest-section">
+        <p class="guest-text">请先登录</p>
+        <a href="{{ url_for('login') }}" class="btn btn-secondary">前往登录</a>
+    </div>
+{% endif %}
+{% endblock %}
