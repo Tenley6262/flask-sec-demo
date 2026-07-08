@@ -1,4 +1,5 @@
 import os
+import sqlite3
 from datetime import timedelta
 from flask import Flask, render_template, request, redirect, session, url_for
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -30,7 +31,6 @@ app.config.update(
     PERMANENT_SESSION_LIFETIME=timedelta(minutes=30),
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE='Lax',
-    # HTTPS 环境下应设置为 True；开发环境（无 HTTPS）保持 False
     SESSION_COOKIE_SECURE=os.environ.get("ENABLE_HTTPS", "0") == "1",
 )
 
@@ -55,39 +55,119 @@ USERS = {
 }
 
 
+def init_db():
+    """初始化 SQLite 数据库，创建 users 表并插入默认用户"""
+    os.makedirs("data", exist_ok=True)
+    conn = sqlite3.connect("data/users.db")
+    c = conn.cursor()
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT UNIQUE NOT NULL,
+            password TEXT NOT NULL,
+            email TEXT,
+            phone TEXT
+        )
+    """)
+    # 插入默认用户（INSERT OR IGNORE 防止重复插入）
+    c.execute("INSERT OR IGNORE INTO users (username, password, email, phone) VALUES ('admin', 'admin123', 'admin@example.com', '13800138000')")
+    c.execute("INSERT OR IGNORE INTO users (username, password, email, phone) VALUES ('alice', 'alice2025', 'alice@example.com', '13900139001')")
+    conn.commit()
+    conn.close()
+    print("[DB] 数据库初始化完成，默认用户已就绪")
+
+
 @app.route("/")
 def index():
     """首页：从 session 获取当前登录用户并展示信息（不含密码字段）"""
     username = session.get("username")
     user = USERS.get(username) if username else None
-    # === 漏洞修复 #5：从展示数据中排除密码字段 ===
     display_user = {k: v for k, v in user.items() if k != "password"} if user else None
-    return render_template("index.html", user=display_user)
+    return render_template("index.html", user=display_user, search_results=None, keyword="")
 
 
 @app.route("/login", methods=["GET", "POST"])
-@limiter.limit("5 per minute")  # === 漏洞修复 #6：频率限制，同一 IP 每分钟最多 5 次 ===
+@limiter.limit("5 per minute")
 def login():
     """登录页：GET 返回登录表单，POST 验证用户名密码"""
+    # 从查询参数获取注册成功提示
+    msg = request.args.get("msg", "")
+
     if request.method == "POST":
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
 
         user = USERS.get(username)
 
-        # === 漏洞修复 #1：使用 check_password_hash 比对哈希值 ===
         if user and check_password_hash(user["password"], password):
-            # === 漏洞修复 #8：登录成功后重置 session + 标记为永久 ===
             session.clear()
             session["username"] = username
             session.permanent = True
-            # === 漏洞修复 #10：PRG 模式 — 使用重定向而非直接渲染 ===
             return redirect(url_for("index"))
         else:
-            # 此处使用模糊错误提示，不透露是用户名错误还是密码错误
             return render_template("login.html", error="用户名或密码错误，请重试")
 
-    return render_template("login.html")
+    return render_template("login.html", msg=msg)
+
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    """注册页：GET 显示表单，POST 将数据插入 SQLite（使用 f-string 拼接，存在 SQL 注入漏洞）"""
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+        email = request.form.get("email", "").strip()
+        phone = request.form.get("phone", "").strip()
+
+        conn = sqlite3.connect("data/users.db")
+        c = conn.cursor()
+
+        # === SQL 注入漏洞：使用 f-string 字符串拼接 SQL ===
+        sql = f"INSERT INTO users (username, password, email, phone) VALUES ('{username}', '{password}', '{email}', '{phone}')"
+        print(f"[SQL 注册] {sql}")
+
+        try:
+            c.execute(sql)
+            conn.commit()
+        except Exception as e:
+            conn.close()
+            return render_template("register.html", error=f"注册失败：{e}")
+
+        conn.close()
+        # 注册成功跳转到登录页并传递提示消息
+        return redirect(url_for("login", msg="注册成功，请登录"))
+
+    return render_template("register.html")
+
+
+@app.route("/search")
+def search():
+    """搜索用户：通过 URL 参数 keyword 模糊匹配用户名或邮箱（使用 f-string 拼接，存在 SQL 注入漏洞）"""
+    keyword = request.args.get("keyword", "").strip()
+    search_results = []
+
+    if keyword:
+        conn = sqlite3.connect("data/users.db")
+        c = conn.cursor()
+
+        # === SQL 注入漏洞：使用 f-string 字符串拼接 SQL ===
+        sql = f"SELECT id, username, email, phone FROM users WHERE username LIKE '%{keyword}%' OR email LIKE '%{keyword}%'"
+        print(f"[SQL 搜索] {sql}")  # 打印 SQL 到控制台，方便观察注入效果
+
+        try:
+            c.execute(sql)
+            search_results = c.fetchall()
+        except Exception as e:
+            print(f"[SQL 搜索错误] {e}")
+            search_results = []
+        conn.close()
+
+    # 同时获取当前登录用户信息
+    username = session.get("username")
+    user = USERS.get(username) if username else None
+    display_user = {k: v for k, v in user.items() if k != "password"} if user else None
+
+    return render_template("index.html", user=display_user, search_results=search_results, keyword=keyword)
 
 
 @app.route("/logout")
@@ -98,6 +178,6 @@ def logout():
 
 
 if __name__ == "__main__":
-    # === 漏洞修复 #3：debug 模式由环境变量控制 ===
+    init_db()
     debug_mode = os.environ.get("FLASK_DEBUG", "0") == "1"
     app.run(host="0.0.0.0", port=5000, debug=debug_mode)
