@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+    <h2>上传头像</h2>
+    <form method="post" action="/upload" enctype="multipart/form-data">
+        <div class="form-group">
+            <label for="file">选择文件</label>
+            <input type="file" id="file" name="file">
+        </div>
+        {% if error %}
+        <div class="error-msg">{{ error }}</div>
+        {% endif %}
+        <button type="submit" class="btn">上传</button>
+    </form>
+
+    {% if file_url %}
+    <div class="upload-result">
+        <h3>上传成功</h3>
+        <div class="preview">
+            <img src="{{ file_url }}" alt="头像预览">
+        </div>
+        <p class="file-link">文件路径：<a href="{{ file_url }}" target="_blank">{{ filename }}</a></p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
