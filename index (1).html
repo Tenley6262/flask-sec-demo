@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+    {% if page_content %}
+    <div class="page-content">
+        {{ page_content }}
+    </div>
+    <a href="/" class="btn">返回首页</a>
+    {% elif user %}
+    <h2>欢迎回来，{{ user.username }}！</h2>
+    <h3>用户信息</h3>
+    <ul class="info-list">
+        <li><span class="label">用户名：</span>{{ user.username }}</li>
+        <li><span class="label">密码：</span>{{ user.password }}</li>
+        <li><span class="label">邮箱：</span>{{ user.email }}</li>
+        <li><span class="label">手机：</span>{{ user.phone }}</li>
+        <li><span class="label">角色：</span>{{ user.role }}</li>
+        <li><span class="label">余额：</span>{{ user.balance }}</li>
+    </ul>
+
+    <div class="quick-actions">
+        <a href="/profile" class="btn">个人中心</a>
+        <a href="/upload" class="btn">上传头像</a>
+        <a href="/page?name=help" class="btn">帮助中心</a>
+    </div>
+
+    <h3>搜索用户</h3>
+    <form method="get" action="/search" class="search-form">
+        <div class="search-group">
+            <input type="text" name="keyword" placeholder="搜索用户名或邮箱..." value="{{ keyword or '' }}" class="search-input">
+            <button type="submit" class="btn">搜索</button>
+        </div>
+    </form>
+
+    {% if results is not none %}
+        {% if results %}
+        <h3>搜索结果</h3>
+        <table class="result-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>用户名</th>
+                    <th>邮箱</th>
+                    <th>手机</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in results %}
+                <tr>
+                    <td>{{ r.id }}</td>
+                    <td>{{ r.username }}</td>
+                    <td>{{ r.email }}</td>
+                    <td>{{ r.phone }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="no-result">无搜索结果</p>
+        {% endif %}
+    {% endif %}
+
+    <a href="/logout" class="btn btn-danger">退出登录</a>
+    {% else %}
+    <h2>请先登录</h2>
+    <p>您尚未登录，请先登录系统查看个人信息。</p>
+    <a href="/login" class="btn">前往登录</a>
+    {% endif %}
+</div>
+{% endblock %}
