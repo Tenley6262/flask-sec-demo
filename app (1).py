@@ -238,6 +238,36 @@ def recharge():
     return redirect("/profile")
 
 
+@app.route("/change-password", methods=["POST"])
+def change_password():
+    if "username" not in session:
+        return redirect("/login")
+    validate_csrf()
+    session_user = session.get("username", "")
+    form_username = request.form.get("username", "")
+    if form_username != session_user:
+        return "无权修改他人的密码", 403
+    old_password = request.form.get("old_password", "")
+    new_password = request.form.get("new_password", "")
+    confirm_password = request.form.get("confirm_password", "")
+    if form_username not in USERS:
+        return "用户不存在", 400
+    if USERS[form_username]["password"] != old_password:
+        return "原密码错误", 400
+    if new_password != confirm_password:
+        return "两次输入的新密码不一致", 400
+    if len(new_password) < 6:
+        return "新密码长度不能少于6位", 400
+    USERS[form_username]["password"] = new_password
+    conn = sqlite3.connect("data/users.db")
+    c = conn.cursor()
+    c.execute("UPDATE users SET password = ? WHERE username = ?", (new_password, form_username))
+    conn.commit()
+    conn.close()
+    flash("密码修改成功")
+    return redirect("/profile")
+
+
 @app.route("/page")
 def page():
     name = request.args.get("name", "")
