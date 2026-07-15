@@ -60,6 +60,23 @@
         {% endif %}
     {% endif %}
 
+    <h3>URL 抓取</h3>
+    <form method="post" action="/fetch-url" class="search-form">
+        <div class="search-group">
+            <input type="text" name="url" placeholder="输入 URL（仅支持 http/https）..." class="search-input" required>
+            <button type="submit" class="btn">抓取</button>
+        </div>
+    </form>
+
+    {% if fetch_status %}
+    <h3>抓取结果</h3>
+    <div class="fetch-result">
+        <p><span class="label">目标 URL：</span>{{ fetch_url }}</p>
+        <p><span class="label">状态码：</span>{{ fetch_status }}</p>
+        <pre class="fetch-content">{{ fetch_content }}</pre>
+    </div>
+    {% endif %}
+
     <a href="/logout" class="btn btn-danger">退出登录</a>
     {% else %}
     <h2>请先登录</h2>
