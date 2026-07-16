@@ -286,3 +286,50 @@ a {
     display: flex;
     gap: 10px;
 }
+
+/* ===== Fetch Result ===== */
+.fetch-result {
+    margin-top: 16px;
+    padding: 16px;
+    background: #fafafa;
+    border-radius: 8px;
+    border: 1px solid #e8e8e8;
+}
+
+.fetch-result p {
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
+.fetch-content {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-x: auto;
+    max-height: 400px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    margin-top: 8px;
+}
+
+/* ===== Ping Console Output ===== */
+.console-output {
+    background: #0d0d0d;
+    color: #00ff41;
+    font-family: "Courier New", Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    padding: 16px;
+    border-radius: 8px;
+    overflow-x: auto;
+    max-height: 500px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    margin-top: 10px;
+    border: 1px solid #1a1a1a;
+}
