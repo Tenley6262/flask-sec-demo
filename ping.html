@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+    <h2>Ping 网络诊断</h2>
+    <form method="post" action="/ping" class="search-form">
+        <div class="search-group">
+            <input type="text" name="ip" placeholder="输入 IP 地址或域名..." class="search-input" required>
+            <button type="submit" class="btn">Ping</button>
+        </div>
+    </form>
+
+    {% if output %}
+    <h3>结果 — {{ ip }}</h3>
+    <pre class="console-output">{{ output }}</pre>
+    {% endif %}
+</div>
+{% endblock %}
