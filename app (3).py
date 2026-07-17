@@ -11,7 +11,7 @@ import uuid
 import re
 import secrets
 from datetime import timedelta
-from flask import Flask, render_template, request, redirect, session, flash, url_for, abort
+from flask import Flask, render_template, request, redirect, session, flash, url_for, abort, jsonify
 
 app = Flask(__name__)
 app.secret_key = "dev-key-2025"
@@ -451,6 +451,50 @@ def ping():
 
         return render_template("ping.html", output=output, ip=ip)
     return render_template("ping.html")
+
+
+@app.route("/xml-import", methods=["GET", "POST"])
+def xml_import():
+    if "username" not in session:
+        return redirect("/login")
+    if request.method == "POST":
+        xml_data = request.form.get("xml_data", "").strip()
+
+        # 修复1：XML 大小限制（100KB），防止 DoS
+        if len(xml_data) > 100 * 1024:
+            return render_template("xml_import.html", result='{"error": "XML 数据过大，请压缩后重试"}')
+
+        # 修复2：拦截外部实体关键字，彻底阻断 XXE
+        xxe_keywords = ["<!ENTITY", "<!DOCTYPE", "SYSTEM", "PUBLIC"]
+        for kw in xxe_keywords:
+            if kw in xml_data.upper():
+                return render_template("xml_import.html", result='{"error": "禁止使用外部实体引用"}')
+
+        # 修复3：前置 XML 格式校验
+        if not xml_data.startswith("<") or not xml_data.endswith(">"):
+            return render_template("xml_import.html", result='{"error": "无效的 XML 格式"}')
+
+        # 修复4：安全解析 XML（无 DTD、无外部实体）
+        try:
+            import xml.etree.ElementTree as ET
+            parser = ET.XMLParser()
+            parser.entity.clear()
+            root = ET.fromstring(xml_data, parser=parser)
+            users = []
+            for user_elem in root.findall(".//user"):
+                name = user_elem.findtext("name", "")
+                email = user_elem.findtext("email", "")
+                users.append({"name": name, "email": email})
+            if not users:
+                result = json.dumps({"error": "未找到 user 节点"}, ensure_ascii=False, indent=2)
+            else:
+                result = json.dumps(users, ensure_ascii=False, indent=2)
+        except ET.ParseError:
+            result = json.dumps({"error": "XML 格式错误，请检查输入"}, ensure_ascii=False, indent=2)
+        except Exception:
+            result = json.dumps({"error": "XML 解析失败"}, ensure_ascii=False, indent=2)
+        return render_template("xml_import.html", result=result)
+    return render_template("xml_import.html")
 
 
 if __name__ == "__main__":

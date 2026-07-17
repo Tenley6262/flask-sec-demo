@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+    <h2>XML 数据导入</h2>
+    <form method="post" action="/xml-import">
+        <div class="form-group">
+            <label for="xml_data">输入 XML 数据</label>
+            <textarea id="xml_data" name="xml_data" rows="15" class="xml-textarea" placeholder="在此粘贴 XML 内容..." required></textarea>
+        </div>
+        <button type="submit" class="btn">导入</button>
+    </form>
+
+    {% if result %}
+    <h3>解析结果</h3>
+    <pre class="console-output">{{ result }}</pre>
+    {% endif %}
+</div>
+{% endblock %}
